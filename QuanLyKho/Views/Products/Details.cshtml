@@ -1,0 +1,129 @@
+@model QuanLyKho.ViewModels.ProductStockCardViewModel
+@using QuanLyKho.Models
+@{
+    var p = Model.Product;
+    ViewData["Title"] = $"Thẻ kho - {p.SKU}";
+    bool showImportPrice = User.IsInRole(UserRoles.Admin) || User.IsInRole(UserRoles.Staff);
+    bool isLow = p.StockQuantity <= p.MinStockLevel;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Quay lại Hàng hóa</a>
+    @if (showImportPrice)
+    {
+        <a asp-controller="StockAdjustments" asp-action="Create" asp-route-productId="@p.ProductID" class="btn btn-outline-primary">
+            <i class="bi bi-clipboard2-check me-1"></i>Kiểm kê mặt hàng này
+        </a>
+    }
+</div>
+
+<div class="card mb-4">
+    <div class="card-body p-4">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-6">
+                <div class="small text-muted">Mã SKU: <code>@p.SKU</code> • Loại: <strong>@p.Category?.CategoryName</strong></div>
+                <h4 class="fw-bold mt-1 mb-0">@p.ProductName</h4>
+            </div>
+            <div class="col-md-6">
+                <div class="row g-2 text-md-end">
+                    <div class="col-4">
+                        <div class="small text-muted">Tồn hiện tại</div>
+                        <span class="badge @(isLow ? "text-bg-danger" : "text-bg-success") fs-6 tabular-nums">@p.StockQuantity @p.Unit</span>
+                    </div>
+                    @if (showImportPrice)
+                    {
+                        <div class="col-4">
+                            <div class="small text-muted">Giá nhập</div>
+                            <div class="fw-semibold tabular-nums">@p.ImportPrice.ToString("N0") đ</div>
+                        </div>
+                    }
+                    <div class="col-4">
+                        <div class="small text-muted">Giá xuất</div>
+                        <div class="fw-semibold tabular-nums">@p.ExportPrice.ToString("N0") đ</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header py-3">
+        <i class="bi bi-clock-history text-primary me-2"></i>Lịch sử Nhập – Xuất – Kiểm kê (Thẻ kho)
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Loại nghiệp vụ</th>
+                    <th>Mã chứng từ</th>
+                    <th>Đối tác / Lý do</th>
+                    <th class="text-center">Biến động</th>
+                    <th>Người thực hiện</th>
+                    <th class="text-center">Trạng thái</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.History.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Sản phẩm này chưa phát sinh giao dịch nào.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var h in Model.History)
+                    {
+                        <tr>
+                            <td class="tabular-nums">@h.Date.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="fw-semibold">@h.Type</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(h.ReferenceController) && h.ReferenceId.HasValue)
+                                {
+                                    <a asp-controller="@h.ReferenceController" asp-action="Details" asp-route-id="@h.ReferenceId" class="text-decoration-none">
+                                        <code>@h.ReferenceCode</code>
+                                    </a>
+                                }
+                                else
+                                {
+                                    <code>@h.ReferenceCode</code>
+                                }
+                            </td>
+                            <td>@h.PartnerOrReason</td>
+                            <td class="text-center tabular-nums fw-bold">
+                                @if (h.QuantityChange > 0)
+                                {
+                                    <span class="text-success">+@h.QuantityChange @p.Unit</span>
+                                }
+                                else
+                                {
+                                    <span class="text-danger">@h.QuantityChange @p.Unit</span>
+                                }
+                            </td>
+                            <td>@h.ActorName</td>
+                            <td class="text-center">
+                                @if (h.Status == ReceiptStatuses.Completed)
+                                {
+                                    <span class="badge text-bg-success">Hoàn tất</span>
+                                }
+                                else if (h.Status == ReceiptStatuses.Pending)
+                                {
+                                    <span class="badge text-bg-warning">Chờ duyệt</span>
+                                }
+                                else if (h.Status == ReceiptStatuses.Cancelled)
+                                {
+                                    <span class="badge text-bg-secondary">Đã hủy</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-info">@h.Status</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

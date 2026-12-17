@@ -1,0 +1,88 @@
+@model QuanLyKho.Models.ImportReceipt
+@using QuanLyKho.Models
+@{
+    ViewData["Title"] = $"Chi tiết Phiếu Nhập {Model.ReceiptCode}";
+}
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h5 class="fw-bold mb-1">Phiếu nhập: <code>@Model.ReceiptCode</code></h5>
+                <div class="text-muted small">Ngày lập: @Model.ImportDate.ToString("dd/MM/yyyy HH:mm") | Người lập: @Model.Creator?.FullName</div>
+            </div>
+            <div>
+                @if (Model.Status == ReceiptStatuses.Completed)
+                {
+                    <span class="badge bg-success fs-6">Hoàn tất</span>
+                }
+                else
+                {
+                    <span class="badge bg-secondary fs-6">Đã hủy</span>
+                }
+            </div>
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-md-6"><strong>Nhà cung cấp:</strong> @Model.Supplier?.SupplierName</div>
+            <div class="col-md-6"><strong>Ghi chú:</strong> @(string.IsNullOrWhiteSpace(Model.Note) ? "Không có" : Model.Note)</div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th>SKU</th>
+                        <th>Tên hàng hóa</th>
+                        <th class="text-center">Số lượng</th>
+                        <th class="text-end">Đơn giá</th>
+                        <th class="text-end">Thành tiền</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var d in Model.ImportDetails)
+                    {
+                        <tr>
+                            <td><code>@d.Product?.SKU</code></td>
+                            <td>@d.Product?.ProductName</td>
+                            <td class="text-center">@d.Quantity @d.Product?.Unit</td>
+                            <td class="text-end">@d.UnitPrice.ToString("N0") đ</td>
+                            <td class="text-end fw-semibold">@((d.Quantity * d.UnitPrice).ToString("N0")) đ</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4" class="text-end fw-bold">Tổng cộng:</td>
+                        <td class="text-end fw-bold text-primary fs-5">@Model.TotalAmount.ToString("N0") đ</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="row mt-5 pt-4 print-only justify-content-between text-center">
+            <div class="col-5">
+                <div class="fw-bold">Người lập phiếu</div>
+                <div class="small text-muted">(Ký, ghi rõ họ tên)</div>
+            </div>
+            <div class="col-5">
+                <div class="fw-bold">Đại diện Nhà cung cấp</div>
+                <div class="small text-muted">(Ký, ghi rõ họ tên)</div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 mt-3 no-print">
+            <a asp-action="Index" class="btn btn-outline-secondary">Quay lại danh sách</a>
+            <button type="button" onclick="window.print()" class="btn btn-outline-dark">
+                <i class="bi bi-printer me-1"></i>In phiếu
+            </button>
+            @if (User.IsInRole(UserRoles.Admin) && Model.Status == ReceiptStatuses.Completed)
+            {
+                <form asp-action="Cancel" asp-route-id="@Model.ImportID" method="post" onsubmit="return confirm('Xác nhận hủy phiếu nhập này và trừ lại tồn kho?');">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-x-circle me-1"></i>Hủy phiếu nhập</button>
+                </form>
+            }
+        </div>
+    </div>
+</div>

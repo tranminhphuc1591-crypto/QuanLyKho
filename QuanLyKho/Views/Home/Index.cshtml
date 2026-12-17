@@ -1,0 +1,197 @@
+@model QuanLyKho.ViewModels.DashboardViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Bảng điều khiển";
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Products" asp-action="Index" class="text-decoration-none">
+            <div class="stat-card d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Tổng số mặt hàng</div>
+                    <div class="stat-value">@Model.TotalProducts</div>
+                    <div class="small text-muted mt-1">Đang quản lý trong kho</div>
+                </div>
+                <div class="stat-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-boxes"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Reports" asp-action="Index" class="text-decoration-none">
+            <div class="stat-card d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Tổng tồn &amp; Vốn kho</div>
+                    <div class="stat-value text-success">@Model.TotalStockQuantity.ToString("N0")</div>
+                    <div class="small text-muted tabular-nums mt-1">Vốn: @Model.TotalInventoryValue.ToString("N0") đ</div>
+                </div>
+                <div class="stat-icon bg-success-subtle text-success">
+                    <i class="bi bi-archive"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Products" asp-action="Index" asp-route-lowStockOnly="true" class="text-decoration-none">
+            <div class="stat-card d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Mặt hàng sắp hết</div>
+                    <div class="stat-value text-danger">@Model.LowStockCount</div>
+                    <div class="small text-danger mt-1">Tồn &le; mức tối thiểu</div>
+                </div>
+                <div class="stat-icon bg-danger-subtle text-danger">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <div class="stat-card d-flex justify-content-between align-items-center">
+            <div>
+                <div class="stat-label">Giá trị tháng @DateTime.Now.Month/@DateTime.Now.Year</div>
+                <div class="fw-bold text-dark tabular-nums">Nhập: @Model.MonthlyImportValue.ToString("N0") đ</div>
+                <div class="fw-bold text-primary tabular-nums mt-1">Xuất: @Model.MonthlyExportValue.ToString("N0") đ</div>
+            </div>
+            <div class="stat-icon bg-secondary-subtle text-secondary">
+                <i class="bi bi-cash-stack"></i>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-bar-chart-fill text-primary me-2"></i>Biểu đồ Nhập &amp; Xuất tháng @DateTime.Now.Month/@DateTime.Now.Year</span>
+                <span class="small text-muted">Đơn vị: VNĐ</span>
+            </div>
+            <div class="card-body">
+                <canvas id="importExportChart" height="175"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-octagon-fill text-danger me-2"></i>Cảnh báo hàng sắp hết</span>
+                @if (Model.PendingExportsCount > 0)
+                {
+                    <a asp-controller="Exports" asp-action="Index" class="badge bg-warning text-dark text-decoration-none">
+                        @Model.PendingExportsCount phiếu chờ duyệt
+                    </a>
+                }
+            </div>
+            <div class="card-body p-0">
+                @if (Model.LowStockProducts.Count == 0)
+                {
+                    <div class="p-4 text-center text-muted">Tất cả mặt hàng đều đạt mức tồn kho an toàn.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Mã</th>
+                                    <th>Tên hàng hóa</th>
+                                    <th class="text-end">Tồn / Tối thiểu</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.LowStockProducts)
+                                {
+                                    <tr>
+                                        <td><code>@item.SKU</code></td>
+                                        <td class="fw-medium">@item.ProductName</td>
+                                        <td class="text-end tabular-nums">
+                                            <span class="badge text-bg-danger">@item.StockQuantity / @item.MinStockLevel @item.Unit</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script>
+        const ctx = document.getElementById('importExportChart');
+        if (ctx) {
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: @Html.Raw(JsonSerializer.Serialize(Model.ChartLabels)),
+                    datasets: [
+                        {
+                            label: 'Giá trị Nhập',
+                            data: @Html.Raw(JsonSerializer.Serialize(Model.ChartImportValues)),
+                            backgroundColor: '#1d4ed8',
+                            borderRadius: 4,
+                            barPercentage: 0.7,
+                            categoryPercentage: 0.65
+                        },
+                        {
+                            label: 'Giá trị Xuất',
+                            data: @Html.Raw(JsonSerializer.Serialize(Model.ChartExportValues)),
+                            backgroundColor: '#15803d',
+                            borderRadius: 4,
+                            barPercentage: 0.7,
+                            categoryPercentage: 0.65
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            align: 'end',
+                            labels: { font: { size: 14, weight: '600' }, padding: 16 }
+                        },
+                        tooltip: {
+                            titleFont: { size: 14 },
+                            bodyFont: { size: 13 },
+                            callbacks: {
+                                label: function (context) {
+                                    return context.dataset.label + ': ' + (context.parsed.y || 0).toLocaleString('vi-VN') + ' đ';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 13, weight: '600' }, color: '#334155' }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#e2e8f0' },
+                            ticks: {
+                                font: { size: 13 },
+                                color: '#475569',
+                                callback: function (value) {
+                                    if (value >= 1000000) {
+                                        return (value / 1000000).toLocaleString('vi-VN') + ' tr';
+                                    }
+                                    return value.toLocaleString('vi-VN') + ' đ';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+}

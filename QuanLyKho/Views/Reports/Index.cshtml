@@ -1,0 +1,92 @@
+@model QuanLyKho.ViewModels.InventoryReportFilterViewModel
+@using QuanLyKho.Models
+@{
+    ViewData["Title"] = "Báo cáo Nhập – Xuất – Tồn";
+    bool isAdmin = User.IsInRole(UserRoles.Admin);
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Từ ngày</label>
+                <input type="date" name="fromDate" value="@Model.FromDate.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Đến ngày</label>
+                <input type="date" name="toDate" value="@Model.ToDate.ToString("yyyy-MM-dd")" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Loại hàng</label>
+                <select name="categoryId" asp-items="ViewBag.Categories" class="form-select">
+                    <option value="">-- Tất cả loại hàng --</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary"><i class="bi bi-funnel me-1"></i>Xem báo cáo</button>
+                @if (isAdmin)
+                {
+                    <a asp-action="ExportCsv"
+                       asp-route-fromDate="@Model.FromDate.ToString("yyyy-MM-dd")"
+                       asp-route-toDate="@Model.ToDate.ToString("yyyy-MM-dd")"
+                       asp-route-categoryId="@Model.CategoryID"
+                       class="btn btn-success">
+                        <i class="bi bi-file-earmark-spreadsheet me-1"></i>Xuất CSV
+                    </a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Tên hàng hóa</th>
+                    <th>Loại hàng</th>
+                    <th class="text-center">Tồn đầu kỳ</th>
+                    <th class="text-center">Tổng nhập</th>
+                    <th class="text-end">Giá trị nhập</th>
+                    <th class="text-center">Tổng xuất</th>
+                    <th class="text-end">Giá trị xuất</th>
+                    <th class="text-center">Tồn cuối kỳ</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Rows)
+                {
+                    bool isLow = r.EndingStock <= r.MinStockLevel;
+                    <tr>
+                        <td><code>@r.SKU</code></td>
+                        <td class="fw-semibold">@r.ProductName</td>
+                        <td>@r.CategoryName</td>
+                        <td class="text-center tabular-nums">@r.OpeningStock @r.Unit</td>
+                        <td class="text-center tabular-nums">@r.TotalImported @r.Unit</td>
+                        <td class="text-end tabular-nums">@r.TotalImportAmount.ToString("N0") đ</td>
+                        <td class="text-center tabular-nums">@r.TotalExported @r.Unit</td>
+                        <td class="text-end tabular-nums">@r.TotalExportAmount.ToString("N0") đ</td>
+                        <td class="text-center tabular-nums">
+                            <span class="badge @(isLow ? "text-bg-danger" : "text-bg-success")">
+                                @r.EndingStock @r.Unit
+                            </span>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot class="table-light fw-bold">
+                <tr>
+                    <td colspan="3" class="text-end">Tổng cộng:</td>
+                    <td class="text-center tabular-nums">@Model.Rows.Sum(x => x.OpeningStock)</td>
+                    <td class="text-center tabular-nums">@Model.Rows.Sum(x => x.TotalImported)</td>
+                    <td class="text-end tabular-nums text-primary">@Model.Rows.Sum(x => x.TotalImportAmount).ToString("N0") đ</td>
+                    <td class="text-center tabular-nums">@Model.Rows.Sum(x => x.TotalExported)</td>
+                    <td class="text-end tabular-nums text-success">@Model.Rows.Sum(x => x.TotalExportAmount).ToString("N0") đ</td>
+                    <td class="text-center tabular-nums">@Model.Rows.Sum(x => x.EndingStock)</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>

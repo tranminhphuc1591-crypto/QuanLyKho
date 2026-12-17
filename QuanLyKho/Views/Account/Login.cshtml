@@ -1,0 +1,75 @@
+@model QuanLyKho.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+    Layout = "_Layout";
+}
+
+<div class="min-vh-100 d-flex align-items-center justify-content-center p-3" style="background-color: #f1f5f9;">
+    <div class="card" style="max-width: 440px; width: 100%;">
+        <div class="card-body p-4 p-md-5">
+            <div class="mb-4">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="stat-icon bg-primary-subtle text-primary">
+                        <i class="bi bi-box-seam-fill"></i>
+                    </div>
+                    <div>
+                        <h4 class="fw-bold mb-0">Quản Lý Kho</h4>
+                        <div class="text-muted small">Đăng nhập hệ thống</div>
+                    </div>
+                </div>
+            </div>
+
+            <form asp-action="Login" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="ReturnUrl" />
+
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Username" class="form-label fw-semibold">Tên đăng nhập</label>
+                    <input asp-for="Username" class="form-control" placeholder="Nhập tên đăng nhập" autofocus />
+                    <span asp-validation-for="Username" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label fw-semibold">Mật khẩu</label>
+                    <div class="input-group">
+                        <input asp-for="Password" id="loginPassword" class="form-control" placeholder="Nhập mật khẩu" />
+                        <button type="button" class="btn btn-outline-secondary" id="togglePwdBtn" title="Hiện/Ẩn mật khẩu">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3 form-check">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label small">Ghi nhớ đăng nhập</label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
+                    <i class="bi bi-box-arrow-in-right me-1"></i> Đăng nhập
+                </button>
+
+                <div class="text-center mt-3 small">
+                    <span class="text-muted">Chưa có tài khoản?</span>
+                    <a asp-action="Register" class="fw-semibold text-decoration-none">Đăng ký ngay</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const toggleBtn = document.getElementById("togglePwdBtn");
+        const pwdInput = document.getElementById("loginPassword");
+        if (toggleBtn && pwdInput) {
+            toggleBtn.addEventListener("click", function () {
+                const isPwd = pwdInput.type === "password";
+                pwdInput.type = isPwd ? "text" : "password";
+                toggleBtn.innerHTML = isPwd ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+            });
+        }
+    </script>
+}

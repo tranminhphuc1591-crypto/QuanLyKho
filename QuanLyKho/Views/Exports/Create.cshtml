@@ -1,0 +1,178 @@
+@model QuanLyKho.ViewModels.CreateExportReceiptViewModel
+@using QuanLyKho.Models
+@{
+    bool isUser = User.IsInRole(UserRoles.User);
+    ViewData["Title"] = isUser ? "Tạo Yêu cầu Xuất kho" : "Lập Phiếu Xuất kho";
+    var products = ViewBag.Products as List<Product> ?? new List<Product>();
+}
+
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+        <form asp-action="Create" method="post" id="exportForm">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+            <div class="row mb-3">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ReceiverName" class="form-label fw-semibold">Người nhận / Bộ phận nhận</label>
+                    <input asp-for="ReceiverName" class="form-control" placeholder="Nhập tên khách hàng hoặc phòng ban" />
+                    <span asp-validation-for="ReceiverName" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="ReceiverPhone" class="form-label fw-semibold">Số điện thoại</label>
+                    <input asp-for="ReceiverPhone" class="form-control" placeholder="Nhập số điện thoại liên hệ" />
+                    <span asp-validation-for="ReceiverPhone" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="ReceiverAddress" class="form-label fw-semibold">Địa chỉ nhận hàng</label>
+                    <input asp-for="ReceiverAddress" class="form-control" placeholder="Nhập địa chỉ giao hàng hoặc phòng ban" />
+                    <span asp-validation-for="ReceiverAddress" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="Note" class="form-label fw-semibold">Ghi chú</label>
+                    <input asp-for="Note" class="form-control" placeholder="Nhập ghi chú (nếu có)" />
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h6 class="fw-bold mb-0">Chi tiết hàng hóa xuất</h6>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="addRowBtn">
+                    <i class="bi bi-plus-circle me-1"></i>Thêm dòng
+                </button>
+            </div>
+
+            <div class="table-responsive mb-3">
+                <table class="table table-bordered align-middle" id="itemsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 40%;">Hàng hóa</th>
+                            <th style="width: 15%;">Số lượng</th>
+                            <th style="width: 20%;">Đơn giá xuất (VNĐ)</th>
+                            <th style="width: 18%;" class="text-end">Thành tiền</th>
+                            <th style="width: 7%;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="itemsBody">
+                        @for (int i = 0; i < Model.Items.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    <select name="Items[@i].ProductID" class="form-select product-select" required>
+                                        <option value="">-- Chọn hàng hóa --</option>
+                                        @foreach (var p in products)
+                                        {
+                                            <option value="@p.ProductID" data-price="@p.ExportPrice" selected="@(Model.Items[i].ProductID == p.ProductID)">
+                                                [@p.SKU] @p.ProductName (Tồn: @p.StockQuantity @p.Unit)
+                                            </option>
+                                        }
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="number" name="Items[@i].Quantity" value="@Model.Items[i].Quantity" min="1" class="form-control qty-input" required />
+                                </td>
+                                <td>
+                                    <input type="number" name="Items[@i].UnitPrice" value="@Model.Items[i].UnitPrice" min="0" step="100" class="form-control price-input" required />
+                                </td>
+                                <td class="text-end fw-semibold line-total">0 đ</td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-outline-danger remove-row-btn"><i class="bi bi-trash"></i></button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="3" class="text-end fw-bold">Tổng tiền phiếu xuất:</td>
+                            <td class="text-end fw-bold text-primary fs-5" id="grandTotal">0 đ</td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            <button type="submit" class="btn btn-primary fw-semibold">
+                <i class="bi bi-check-lg me-1"></i>@(isUser ? "Gửi yêu cầu xuất kho" : "Lưu & Xuất kho")
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        </form>
+    </div>
+</div>
+
+<template id="rowTemplate">
+    <tr>
+        <td>
+            <select class="form-select product-select" required>
+                <option value="">-- Chọn hàng hóa --</option>
+                @foreach (var p in products)
+                {
+                    <option value="@p.ProductID" data-price="@p.ExportPrice">
+                        [@p.SKU] @p.ProductName (Tồn: @p.StockQuantity @p.Unit)
+                    </option>
+                }
+            </select>
+        </td>
+        <td><input type="number" value="1" min="1" class="form-control qty-input" required /></td>
+        <td><input type="number" value="0" min="0" step="100" class="form-control price-input" required /></td>
+        <td class="text-end fw-semibold line-total">0 đ</td>
+        <td class="text-center">
+            <button type="button" class="btn btn-sm btn-outline-danger remove-row-btn"><i class="bi bi-trash"></i></button>
+        </td>
+    </tr>
+</template>
+
+@section Scripts {
+    <script>
+        (function () {
+            const tbody = document.getElementById("itemsBody");
+            const template = document.getElementById("rowTemplate");
+            const grandTotalEl = document.getElementById("grandTotal");
+
+            function reindexAndCalculate() {
+                let grandTotal = 0;
+                const rows = tbody.querySelectorAll("tr");
+                rows.forEach((row, index) => {
+                    row.querySelector(".product-select").name = `Items[${index}].ProductID`;
+                    const qtyInput = row.querySelector(".qty-input");
+                    const priceInput = row.querySelector(".price-input");
+                    qtyInput.name = `Items[${index}].Quantity`;
+                    priceInput.name = `Items[${index}].UnitPrice`;
+
+                    const qty = parseFloat(qtyInput.value) || 0;
+                    const price = parseFloat(priceInput.value) || 0;
+                    const subtotal = qty * price;
+                    grandTotal += subtotal;
+                    row.querySelector(".line-total").textContent = subtotal.toLocaleString("vi-VN") + " đ";
+                });
+                grandTotalEl.textContent = grandTotal.toLocaleString("vi-VN") + " đ";
+            }
+
+            document.getElementById("addRowBtn").addEventListener("click", () => {
+                tbody.appendChild(template.content.cloneNode(true));
+                reindexAndCalculate();
+            });
+
+            tbody.addEventListener("change", (e) => {
+                if (e.target.classList.contains("product-select")) {
+                    const selected = e.target.options[e.target.selectedIndex];
+                    const defaultPrice = selected.getAttribute("data-price");
+                    if (defaultPrice) {
+                        e.target.closest("tr").querySelector(".price-input").value = defaultPrice;
+                    }
+                }
+                reindexAndCalculate();
+            });
+
+            tbody.addEventListener("input", reindexAndCalculate);
+
+            tbody.addEventListener("click", (e) => {
+                const btn = e.target.closest(".remove-row-btn");
+                if (btn && tbody.querySelectorAll("tr").length > 1) {
+                    btn.closest("tr").remove();
+                    reindexAndCalculate();
+                }
+            });
+
+            reindexAndCalculate();
+        })();
+    </script>
+}

@@ -1,0 +1,71 @@
+@model QuanLyKho.ViewModels.AdjustStockViewModel
+@using QuanLyKho.Models
+@{
+    ViewData["Title"] = "Lập phiếu Kiểm kê kho";
+    var products = ViewBag.Products as List<Product> ?? new List<Product>();
+}
+
+<div class="card" style="max-width: 680px;">
+    <div class="card-body p-4">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+            <div class="mb-3">
+                <label asp-for="ProductID" class="form-label fw-semibold">Hàng hóa kiểm kê</label>
+                <select asp-for="ProductID" id="productSelect" class="form-select" required>
+                    <option value="">-- Chọn hàng hóa --</option>
+                    @foreach (var p in products)
+                    {
+                        <option value="@p.ProductID" data-stock="@p.StockQuantity" data-unit="@p.Unit">
+                            [@p.SKU] @p.ProductName (Hệ thống đang ghi: @p.StockQuantity @p.Unit)
+                        </option>
+                    }
+                </select>
+                <span asp-validation-for="ProductID" class="text-danger small"></span>
+            </div>
+
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label class="form-label fw-semibold">Tồn trên hệ thống</label>
+                    <input type="text" id="currentSystemStock" class="form-control bg-light tabular-nums" readonly value="--" />
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="NewQuantity" class="form-label fw-semibold">Số lượng đếm thực tế</label>
+                    <input asp-for="NewQuantity" class="form-control tabular-nums" type="number" min="0" required />
+                    <span asp-validation-for="NewQuantity" class="text-danger small"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Reason" class="form-label fw-semibold">Lý do chênh lệch / kiểm kê</label>
+                <input asp-for="Reason" class="form-control" placeholder="VD: Hàng hư hỏng trong kho, Kiểm kê định kỳ tháng 12..." />
+                <span asp-validation-for="Reason" class="text-danger small"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary fw-semibold">
+                <i class="bi bi-check-lg me-1"></i>Xác nhận điều chỉnh tồn kho
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Hủy</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const select = document.getElementById("productSelect");
+            const currentBox = document.getElementById("currentSystemStock");
+
+            function updateStockDisplay() {
+                const opt = select.options[select.selectedIndex];
+                const stock = opt ? opt.getAttribute("data-stock") : null;
+                const unit = opt ? opt.getAttribute("data-unit") : "";
+                currentBox.value = stock !== null ? `${stock} ${unit}` : "--";
+            }
+
+            select.addEventListener("change", updateStockDisplay);
+            updateStockDisplay();
+        })();
+    </script>
+}

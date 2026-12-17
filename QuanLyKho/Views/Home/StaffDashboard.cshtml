@@ -1,0 +1,168 @@
+@model QuanLyKho.ViewModels.StaffDashboardViewModel
+@{
+    ViewData["Title"] = "Bảng điều khiển";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <p class="text-muted mb-0">Công việc vận hành kho: duyệt yêu cầu xuất, theo dõi nhập xuất và cảnh báo tồn kho.</p>
+    <div class="d-flex gap-2">
+        <a asp-controller="Imports" asp-action="Create" class="btn btn-primary">
+            <i class="bi bi-box-arrow-in-down me-1"></i>Lập phiếu nhập
+        </a>
+        <a asp-controller="Exports" asp-action="Create" class="btn btn-outline-primary">
+            <i class="bi bi-box-arrow-up me-1"></i>Lập phiếu xuất
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Exports" asp-action="Index" class="text-decoration-none">
+            <div class="stat-card d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Phiếu xuất chờ duyệt</div>
+                    <div class="stat-value text-warning">@Model.PendingExportsCount</div>
+                    <div class="small text-muted mt-1">Cần kiểm tra &amp; duyệt</div>
+                </div>
+                <div class="stat-icon bg-warning-subtle text-warning">
+                    <i class="bi bi-hourglass-split"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Products" asp-action="Index" asp-route-lowStockOnly="true" class="text-decoration-none">
+            <div class="stat-card d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Mặt hàng sắp hết</div>
+                    <div class="stat-value text-danger">@Model.LowStockCount</div>
+                    <div class="small text-danger mt-1">Tồn &le; mức tối thiểu</div>
+                </div>
+                <div class="stat-icon bg-danger-subtle text-danger">
+                    <i class="bi bi-exclamation-triangle"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Imports" asp-action="Index" class="text-decoration-none">
+            <div class="stat-card d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Phiếu nhập tháng @DateTime.Now.Month</div>
+                    <div class="stat-value text-primary">@Model.MonthlyImportCount</div>
+                    <div class="small text-muted mt-1">Phiếu đã hoàn tất</div>
+                </div>
+                <div class="stat-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-box-arrow-in-down"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <div class="col-sm-6 col-xl-3">
+        <a asp-controller="Exports" asp-action="Index" class="text-decoration-none">
+            <div class="stat-card d-flex justify-content-between align-items-center">
+                <div>
+                    <div class="stat-label">Phiếu xuất tháng @DateTime.Now.Month</div>
+                    <div class="stat-value text-success">@Model.MonthlyExportCount</div>
+                    <div class="small text-muted mt-1">Tổng tồn: @Model.TotalStockQuantity.ToString("N0") đv</div>
+                </div>
+                <div class="stat-icon bg-success-subtle text-success">
+                    <i class="bi bi-box-arrow-up"></i>
+                </div>
+            </div>
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-clipboard-check text-warning me-2"></i>Yêu cầu xuất kho đang chờ duyệt</span>
+                <a asp-controller="Exports" asp-action="Index" class="btn btn-sm btn-outline-secondary">Tất cả phiếu xuất</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.PendingExportReceipts.Count == 0)
+                {
+                    <div class="p-4 text-center text-muted">Không có phiếu xuất nào đang chờ duyệt.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Mã phiếu</th>
+                                    <th>Người yêu cầu</th>
+                                    <th>Người nhận</th>
+                                    <th>Ngày gửi</th>
+                                    <th class="text-end">Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.PendingExportReceipts)
+                                {
+                                    <tr>
+                                        <td><code>@item.ReceiptCode</code></td>
+                                        <td>@item.Creator?.FullName</td>
+                                        <td class="fw-medium">@item.ReceiverName</td>
+                                        <td class="tabular-nums">@item.ExportDate.ToString("dd/MM/yyyy HH:mm")</td>
+                                        <td class="text-end">
+                                            <a asp-controller="Exports" asp-action="Details" asp-route-id="@item.ExportID" class="btn btn-sm btn-warning fw-semibold">
+                                                Xem &amp; Duyệt
+                                            </a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-exclamation-octagon-fill text-danger me-2"></i>Cảnh báo hàng sắp hết</span>
+                <a asp-controller="Products" asp-action="Index" asp-route-lowStockOnly="true" class="btn btn-sm btn-outline-danger">Xem tất cả</a>
+            </div>
+            <div class="card-body p-0">
+                @if (Model.LowStockProducts.Count == 0)
+                {
+                    <div class="p-4 text-center text-muted">Tất cả mặt hàng đều đạt mức tồn kho an toàn.</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Mã</th>
+                                    <th>Tên hàng hóa</th>
+                                    <th class="text-end">Tồn / Tối thiểu</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.LowStockProducts)
+                                {
+                                    <tr>
+                                        <td><code>@item.SKU</code></td>
+                                        <td class="fw-medium">@item.ProductName</td>
+                                        <td class="text-end tabular-nums">
+                                            <span class="badge text-bg-danger">@item.StockQuantity / @item.MinStockLevel @item.Unit</span>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

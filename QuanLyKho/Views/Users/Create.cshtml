@@ -1,0 +1,43 @@
+@model QuanLyKho.ViewModels.CreateUserViewModel
+@using QuanLyKho.Models
+@{
+    ViewData["Title"] = "Thêm tài khoản";
+}
+
+<div class="card border-0 shadow-sm" style="max-width: 600px;">
+    <div class="card-body p-4">
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+            <div class="mb-3">
+                <label asp-for="Username" class="form-label fw-semibold">Tên đăng nhập</label>
+                <input asp-for="Username" class="form-control" />
+                <span asp-validation-for="Username" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label fw-semibold">Mật khẩu</label>
+                <input asp-for="Password" class="form-control" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="FullName" class="form-label fw-semibold">Họ và tên</label>
+                <input asp-for="FullName" class="form-control" />
+                <span asp-validation-for="FullName" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Role" class="form-label fw-semibold">Vai trò</label>
+                <select asp-for="Role" class="form-select">
+                    @foreach (var r in UserRoles.All)
+                    {
+                        <option value="@r">@UserRoles.ToDisplayName(r)</option>
+                    }
+                </select>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="IsActive" class="form-check-input" />
+                <label asp-for="IsActive" class="form-check-label">Kích hoạt tài khoản</label>
+            </div>
+            <button type="submit" class="btn btn-primary">Tạo tài khoản</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+        </form>
+    </div>
+</div>

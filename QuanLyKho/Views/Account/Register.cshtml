@@ -1,0 +1,59 @@
+@model QuanLyKho.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "Đăng ký tài khoản";
+    Layout = "_Layout";
+}
+
+<div class="min-vh-100 d-flex align-items-center justify-content-center p-3" style="background-color: #f1f5f9;">
+    <div class="card" style="max-width: 460px; width: 100%;">
+        <div class="card-body p-4 p-md-5">
+            <div class="d-flex align-items-center gap-2 mb-4">
+                <div class="stat-icon bg-primary-subtle text-primary">
+                    <i class="bi bi-person-plus-fill"></i>
+                </div>
+                <div>
+                    <h4 class="fw-bold mb-0">Đăng ký tài khoản</h4>
+                    <div class="text-muted small">Tạo tài khoản Người dùng để gửi yêu cầu xuất hàng</div>
+                </div>
+            </div>
+
+            <form asp-action="Register" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                <div class="mb-3">
+                    <label asp-for="Username" class="form-label fw-semibold">Tên đăng nhập</label>
+                    <input asp-for="Username" class="form-control" placeholder="VD: khachhang01" autofocus />
+                    <span asp-validation-for="Username" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="FullName" class="form-label fw-semibold">Họ và tên</label>
+                    <input asp-for="FullName" class="form-control" placeholder="Nhập họ và tên" />
+                    <span asp-validation-for="FullName" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label fw-semibold">Mật khẩu</label>
+                    <input asp-for="Password" class="form-control" placeholder="Tối thiểu 6 ký tự" />
+                    <span asp-validation-for="Password" class="text-danger small"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="ConfirmPassword" class="form-label fw-semibold">Xác nhận mật khẩu</label>
+                    <input asp-for="ConfirmPassword" class="form-control" placeholder="Nhập lại mật khẩu" />
+                    <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
+                    <i class="bi bi-check-lg me-1"></i> Đăng ký
+                </button>
+
+                <div class="text-center mt-3 small">
+                    <span class="text-muted">Đã có tài khoản?</span>
+                    <a asp-action="Login" class="fw-semibold text-decoration-none">Quay lại Đăng nhập</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

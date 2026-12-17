@@ -1,0 +1,57 @@
+@model IEnumerable<QuanLyKho.Models.Supplier>
+@using QuanLyKho.Models
+@{
+    ViewData["Title"] = "Danh mục Nhà cung cấp";
+    bool isAdmin = User.IsInRole(UserRoles.Admin);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <form method="get" class="d-flex gap-2">
+        <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Tìm tên, SĐT, email..." />
+        <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search"></i></button>
+    </form>
+    @if (isAdmin)
+    {
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Thêm nhà cung cấp</a>
+    }
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Tên nhà cung cấp</th>
+                    <th>Điện thoại</th>
+                    <th>Email</th>
+                    <th>Địa chỉ</th>
+                    @if (isAdmin)
+                    {
+                        <th class="text-end">Thao tác</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td class="fw-semibold">@item.SupplierName</td>
+                        <td>@item.Phone</td>
+                        <td>@item.Email</td>
+                        <td class="text-muted">@item.Address</td>
+                        @if (isAdmin)
+                        {
+                            <td class="text-end">
+                                <a asp-action="Edit" asp-route-id="@item.SupplierID" class="btn btn-sm btn-outline-primary">Sửa</a>
+                                <form asp-action="Delete" asp-route-id="@item.SupplierID" method="post" class="d-inline" onsubmit="return confirm('Xác nhận xóa nhà cung cấp này?');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                </form>
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,111 @@
+@model IEnumerable<QuanLyKho.Models.Product>
+@using QuanLyKho.Models
+@{
+    ViewData["Title"] = "Quản lý Hàng hóa";
+    bool isAdmin = User.IsInRole(UserRoles.Admin);
+    bool showImportPrice = User.IsInRole(UserRoles.Admin) || User.IsInRole(UserRoles.Staff);
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Tìm theo mã SKU hoặc tên hàng..." />
+            </div>
+            <div class="col-md-3">
+                <select name="categoryId" asp-items="ViewBag.Categories" class="form-select">
+                    <option value="">-- Tất cả loại hàng --</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="lowStockOnly" value="true" id="lowStockOnly" @(ViewBag.LowStockOnly == true ? "checked" : "") />
+                    <label class="form-check-label text-danger fw-semibold" for="lowStockOnly">Chỉ hiện hàng sắp hết</label>
+                </div>
+            </div>
+            <div class="col-md-2 d-flex gap-2 justify-content-end">
+                <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search me-1"></i>Lọc</button>
+                @if (isAdmin)
+                {
+                    <a asp-action="Create" class="btn btn-primary" title="Thêm hàng hóa"><i class="bi bi-plus-lg"></i></a>
+                }
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th>Tên hàng hóa</th>
+                    <th>Loại hàng</th>
+                    <th>ĐVT</th>
+                    @if (showImportPrice)
+                    {
+                        <th class="text-end">Giá nhập</th>
+                    }
+                    <th class="text-end">Giá xuất</th>
+                    <th class="text-center">Tồn kho</th>
+                    <th class="text-center">Tối thiểu</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    int colCount = 8 + (showImportPrice ? 1 : 0);
+                    <tr>
+                        <td colspan="@colCount" class="text-center text-muted py-4">Không tìm thấy hàng hóa phù hợp.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        bool isLow = item.StockQuantity <= item.MinStockLevel;
+                        <tr>
+                            <td><code>@item.SKU</code></td>
+                            <td class="fw-semibold">
+                                <a asp-action="Details" asp-route-id="@item.ProductID" class="text-decoration-none text-dark">@item.ProductName</a>
+                            </td>
+                            <td>@item.Category?.CategoryName</td>
+                            <td>@item.Unit</td>
+                            @if (showImportPrice)
+                            {
+                                <td class="text-end tabular-nums">@item.ImportPrice.ToString("N0") đ</td>
+                            }
+                            <td class="text-end tabular-nums">@item.ExportPrice.ToString("N0") đ</td>
+                            <td class="text-center tabular-nums">
+                                @if (isLow)
+                                {
+                                    <span class="badge text-bg-danger">@item.StockQuantity (Sắp hết)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-success">@item.StockQuantity</span>
+                                }
+                            </td>
+                            <td class="text-center tabular-nums text-muted">@item.MinStockLevel</td>
+                            <td class="text-end text-nowrap">
+                                <a asp-action="Details" asp-route-id="@item.ProductID" class="btn btn-sm btn-outline-secondary">Thẻ kho</a>
+                                @if (isAdmin)
+                                {
+                                    <a asp-action="Edit" asp-route-id="@item.ProductID" class="btn btn-sm btn-outline-primary">Sửa</a>
+                                    <form asp-action="Delete" asp-route-id="@item.ProductID" method="post" class="d-inline" onsubmit="return confirm('Xác nhận xóa hàng hóa này?');">
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                    </form>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_Pagination" />

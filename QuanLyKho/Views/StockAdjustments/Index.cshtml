@@ -1,0 +1,73 @@
+@model IEnumerable<QuanLyKho.Models.StockAdjustment>
+@{
+    ViewData["Title"] = "Kiểm kê & Điều chỉnh tồn kho";
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-7">
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Tìm theo mã SKU, tên hàng hoặc lý do kiểm kê..." />
+            </div>
+            <div class="col-md-5 d-flex gap-2 justify-content-end">
+                <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search me-1"></i>Tìm</button>
+                <a asp-action="Create" class="btn btn-primary"><i class="bi bi-clipboard2-check me-1"></i>Lập phiếu kiểm kê</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Thời gian</th>
+                    <th>Hàng hóa</th>
+                    <th class="text-center">Tồn cũ</th>
+                    <th class="text-center">Thực tế</th>
+                    <th class="text-center">Chênh lệch</th>
+                    <th>Lý do</th>
+                    <th>Người kiểm kê</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Chưa có lịch sử kiểm kê / điều chỉnh tồn kho nào.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td class="tabular-nums">@item.AdjustedAt.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td>
+                                <code>@item.Product?.SKU</code>
+                                <span class="fw-semibold ms-1">@item.Product?.ProductName</span>
+                            </td>
+                            <td class="text-center tabular-nums">@item.OldQuantity</td>
+                            <td class="text-center tabular-nums fw-bold">@item.NewQuantity</td>
+                            <td class="text-center tabular-nums">
+                                @if (item.Difference > 0)
+                                {
+                                    <span class="badge text-bg-success">+@item.Difference</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-danger">@item.Difference</span>
+                                }
+                            </td>
+                            <td>@item.Reason</td>
+                            <td>@item.Adjuster?.FullName</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_Pagination" />

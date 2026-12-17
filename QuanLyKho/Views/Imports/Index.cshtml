@@ -1,0 +1,80 @@
+@model IEnumerable<QuanLyKho.Models.ImportReceipt>
+@using QuanLyKho.Models
+@{
+    ViewData["Title"] = "Danh sách Phiếu Nhập kho";
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Tìm theo mã phiếu (VD: PN-001) hoặc nhà cung cấp..." />
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">-- Tất cả trạng thái --</option>
+                    <option value="@ReceiptStatuses.Completed" selected="@(ViewBag.Status == ReceiptStatuses.Completed)">Hoàn tất</option>
+                    <option value="@ReceiptStatuses.Cancelled" selected="@(ViewBag.Status == ReceiptStatuses.Cancelled)">Đã hủy</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2 justify-content-end">
+                <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search me-1"></i>Lọc</button>
+                <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Lập phiếu nhập</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Nhà cung cấp</th>
+                    <th>Người lập</th>
+                    <th>Ngày nhập</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end">Chi tiết</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Chưa có phiếu nhập kho nào.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><code>@item.ReceiptCode</code></td>
+                            <td class="fw-semibold">@item.Supplier?.SupplierName</td>
+                            <td>@item.Creator?.FullName</td>
+                            <td class="tabular-nums">@item.ImportDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-end tabular-nums fw-semibold">@item.TotalAmount.ToString("N0") đ</td>
+                            <td class="text-center">
+                                @if (item.Status == ReceiptStatuses.Completed)
+                                {
+                                    <span class="badge text-bg-success">Hoàn tất</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Đã hủy</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@item.ImportID" class="btn btn-sm btn-outline-primary">Xem</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_Pagination" />

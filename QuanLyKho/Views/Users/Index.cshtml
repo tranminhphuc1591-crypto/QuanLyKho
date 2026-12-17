@@ -1,0 +1,61 @@
+@model IEnumerable<QuanLyKho.Models.User>
+@using System.Security.Claims
+@{
+    ViewData["Title"] = "Quản lý Tài khoản";
+    int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out int currentUserId);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <p class="text-muted mb-0">Quản lý tài khoản và phân quyền người dùng hệ thống</p>
+    <a asp-action="Create" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Thêm tài khoản</a>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Tên đăng nhập</th>
+                    <th>Họ và tên</th>
+                    <th>Vai trò</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th>Ngày tạo</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    <tr>
+                        <td><code>@u.Username</code></td>
+                        <td class="fw-semibold">@u.FullName</td>
+                        <td><span class="badge bg-secondary-subtle text-dark border">@QuanLyKho.Models.UserRoles.ToDisplayName(u.Role)</span></td>
+                        <td class="text-center">
+                            @if (u.IsActive)
+                            {
+                                <span class="badge text-bg-success">Hoạt động</span>
+                            }
+                            else
+                            {
+                                <span class="badge text-bg-danger">Đã khóa</span>
+                            }
+                        </td>
+                        <td class="tabular-nums">@u.CreatedAt.ToString("dd/MM/yyyy")</td>
+                        <td class="text-end text-nowrap">
+                            <a asp-action="Edit" asp-route-id="@u.UserID" class="btn btn-sm btn-outline-primary">Sửa / Đổi MK</a>
+                            @if (u.UserID != currentUserId)
+                            {
+                                <form asp-action="ToggleActive" asp-route-id="@u.UserID" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                        @(u.IsActive ? "Khóa" : "Mở khóa")
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

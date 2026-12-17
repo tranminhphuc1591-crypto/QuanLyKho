@@ -1,0 +1,88 @@
+@model IEnumerable<QuanLyKho.Models.ExportReceipt>
+@using QuanLyKho.Models
+@{
+    bool isUser = User.IsInRole(UserRoles.User);
+    ViewData["Title"] = isUser ? "Yêu cầu Xuất kho của tôi" : "Danh sách Phiếu Xuất kho";
+}
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Tìm theo mã phiếu (VD: PX-001) hoặc người nhận..." />
+            </div>
+            <div class="col-md-3">
+                <select name="status" class="form-select">
+                    <option value="">-- Tất cả trạng thái --</option>
+                    <option value="@ReceiptStatuses.Pending" selected="@(ViewBag.Status == ReceiptStatuses.Pending)">Chờ duyệt</option>
+                    <option value="@ReceiptStatuses.Completed" selected="@(ViewBag.Status == ReceiptStatuses.Completed)">Hoàn tất</option>
+                    <option value="@ReceiptStatuses.Cancelled" selected="@(ViewBag.Status == ReceiptStatuses.Cancelled)">Đã hủy</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2 justify-content-end">
+                <button type="submit" class="btn btn-outline-primary"><i class="bi bi-search me-1"></i>Lọc</button>
+                <a asp-action="Create" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i>@(isUser ? "Tạo yêu cầu xuất" : "Lập phiếu xuất")
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Mã phiếu</th>
+                    <th>Người nhận</th>
+                    <th>Người lập</th>
+                    <th>Ngày xuất</th>
+                    <th class="text-end">Tổng tiền</th>
+                    <th class="text-center">Trạng thái</th>
+                    <th class="text-end">Thao tác</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">Chưa có phiếu xuất kho nào.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var item in Model)
+                    {
+                        <tr>
+                            <td><code>@item.ReceiptCode</code></td>
+                            <td class="fw-semibold">@item.ReceiverName</td>
+                            <td>@item.Creator?.FullName</td>
+                            <td class="tabular-nums">@item.ExportDate.ToString("dd/MM/yyyy HH:mm")</td>
+                            <td class="text-end tabular-nums fw-semibold">@item.TotalAmount.ToString("N0") đ</td>
+                            <td class="text-center">
+                                @if (item.Status == ReceiptStatuses.Completed)
+                                {
+                                    <span class="badge text-bg-success">Hoàn tất</span>
+                                }
+                                else if (item.Status == ReceiptStatuses.Pending)
+                                {
+                                    <span class="badge text-bg-warning">Chờ duyệt</span>
+                                }
+                                else
+                                {
+                                    <span class="badge text-bg-secondary">Đã hủy</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Details" asp-route-id="@item.ExportID" class="btn btn-sm btn-outline-primary">Xem</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<partial name="_Pagination" />

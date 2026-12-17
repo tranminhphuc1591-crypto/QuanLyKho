@@ -1,0 +1,58 @@
+@model QuanLyKho.Models.Product
+@{
+    ViewData["Title"] = "Cập nhật hàng hóa";
+}
+
+<div class="card border-0 shadow-sm" style="max-width: 750px;">
+    <div class="card-body p-4">
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ProductID" />
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label asp-for="SKU" class="form-label fw-semibold">Mã SKU</label>
+                    <input asp-for="SKU" class="form-control" />
+                    <span asp-validation-for="SKU" class="text-danger small"></span>
+                </div>
+                <div class="col-md-8 mb-3">
+                    <label asp-for="ProductName" class="form-label fw-semibold">Tên hàng hóa</label>
+                    <input asp-for="ProductName" class="form-control" />
+                    <span asp-validation-for="ProductName" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label asp-for="CategoryID" class="form-label fw-semibold">Loại hàng</label>
+                    <select asp-for="CategoryID" asp-items="ViewBag.Categories" class="form-select"></select>
+                    <span asp-validation-for="CategoryID" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label asp-for="Unit" class="form-label fw-semibold">Đơn vị tính</label>
+                    <input asp-for="Unit" class="form-control" />
+                    <span asp-validation-for="Unit" class="text-danger small"></span>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col-md-3 mb-3">
+                    <label asp-for="ImportPrice" class="form-label fw-semibold">Giá nhập (VNĐ)</label>
+                    <input asp-for="ImportPrice" class="form-control" type="number" min="0" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="ExportPrice" class="form-label fw-semibold">Giá xuất (VNĐ)</label>
+                    <input asp-for="ExportPrice" class="form-control" type="number" min="0" />
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="StockQuantity" class="form-label fw-semibold">Tồn kho</label>
+                    <input asp-for="StockQuantity" class="form-control bg-light" type="number" readonly title="Tồn kho chỉ thay đổi qua Phiếu Nhập/Xuất" />
+                    <div class="form-text small">Chỉ đổi qua Phiếu Nhập/Xuất</div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <label asp-for="MinStockLevel" class="form-label fw-semibold">Mức tối thiểu</label>
+                    <input asp-for="MinStockLevel" class="form-control" type="number" min="0" />
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Cập nhật</button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Quay lại</a>
+        </form>
+    </div>
+</div>
