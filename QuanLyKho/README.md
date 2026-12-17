@@ -25,7 +25,7 @@
 | :--- | :--- | :--- |
 | **Quản trị viên (`Admin`)** | Tổng số mặt hàng, Tổng tồn & Vốn kho, Hàng sắp hết, Giá trị Nhập/Xuất tháng, Biểu đồ VNĐ | Toàn quyền: Quản lý tài khoản, Danh mục, Nhà cung cấp, Hàng hóa (khóa sửa tay tồn kho), Nhập/Xuất/Duyệt/Từ chối/Hủy phiếu, Kiểm kê kho, Thẻ kho, Báo cáo & Xuất CSV |
 | **Nhân viên kho (`Staff`)** | Phiếu xuất chờ duyệt (nút Xem & Duyệt nhanh), Hàng sắp hết, Số phiếu Nhập/Xuất tháng | Xem Loại hàng/NCC/Hàng hóa, Lập phiếu nhập, Lập/Duyệt/Từ chối phiếu xuất (kèm lý do), Kiểm kê kho, Thẻ kho, Xem Báo cáo |
-| **Người dùng (`User`)** | Mặt hàng có sẵn trong kho, Thống kê & Danh sách yêu cầu của chính mình | Tra cứu Hàng hóa (ẩn Giá nhập), Xem Thẻ kho, Tạo yêu cầu xuất kho (`Pending`, bắt buộc SĐT & Địa chỉ), tự đăng ký tài khoản tại `/Account/Register` |
+| **Người dùng (`User`)** | Mặt hàng có sẵn trong kho, Thống kê & Danh sách yêu cầu của chính mình | Tra cứu Hàng hóa (ẩn Giá nhập), Xem Thẻ kho, Tạo yêu cầu xuất kho (`Pending`, bắt buộc SĐT & Địa chỉ), tự đăng ký tài khoản tại `/Account/Register` (trạng thái chờ Admin phê duyệt kích hoạt `IsActive = false`) |
 
 ---
 
@@ -76,7 +76,7 @@ dotnet test
 | :--- | :--- | :--- | :--- |
 | **TC01** | Đăng nhập | Đăng nhập với `admin` / `Admin@123` | Đăng nhập thành công, chuyển tới Bảng điều khiển Admin, hiển thị đúng tên và vai trò. |
 | **TC02** | Đăng nhập | Đăng nhập sai mật khẩu hoặc tài khoản bị khóa (`IsActive = false`) | Từ chối đăng nhập, hiển thị thông báo lỗi tiếng Việt rõ ràng. |
-| **TC03** | Đăng ký | Người dùng tự đăng ký tài khoản mới tại `/Account/Register` | Lưu thành công với vai trò cố định `User`, đăng nhập vào tạo yêu cầu xuất kho được ngay. |
+| **TC03** | Đăng ký | Người dùng tự đăng ký tài khoản mới tại `/Account/Register` | Lưu thành công với vai trò cố định `User` và trạng thái chờ duyệt (`IsActive = false`); chỉ đăng nhập được sau khi `Admin` kích hoạt tài khoản. |
 | **TC04** | Phân quyền | `User` truy cập `/Users`, `/Imports`, `/Suppliers`, `/Reports`, `/StockAdjustments` | Bị chặn và chuyển hướng sang `/Account/AccessDenied`; trên Sidebar ẩn toàn bộ mục này và ẩn cột *Giá nhập* ở trang Hàng hóa. |
 | **TC05** | CRUD & Ràng buộc | Admin thêm sản phẩm mới; thử xóa sản phẩm/loại hàng/NCC đã phát sinh phiếu | Thêm thành công; khi xóa dữ liệu đã phát sinh giao dịch thì bị chặn và báo lỗi rõ ràng. |
 | **TC06** | Khóa tồn kho | Admin mở form *Sửa hàng hóa* (`/Products/Edit`) | Ô *Tồn kho* ở chế độ chỉ đọc (`readonly`), không cho sửa tay trực tiếp. |
@@ -88,3 +88,6 @@ dotnet test
 | **TC12** | Chống xuất âm kho | Lập/duyệt phiếu xuất có số lượng > `StockQuantity` | Transaction `Serializable` rollback hoàn toàn, báo lỗi tên sản phẩm thiếu hàng, tồn kho giữ nguyên. |
 | **TC13** | Kiểm kê & Thẻ kho | `Staff`/`Admin` lập phiếu kiểm kê tại `/StockAdjustments/Create` và xem `/Products/Details` | Cập nhật tồn kho theo thực tế, lưu lịch sử chênh lệch và hiển thị đầy đủ trên Thẻ kho của sản phẩm. |
 | **TC14** | Báo cáo, In & CSV | Xem Báo cáo Nhập–Xuất–Tồn theo ngày, bấm *Xuất CSV* (Admin) và *In phiếu* | Tồn đầu kỳ + Nhập - Xuất = Tồn cuối kỳ chính xác; tải CSV chuẩn UTF-8 BOM không lỗi font Excel; in phiếu ẩn menu và có chữ ký. |
+| **TC15** | Tranh chấp đồng thời | Hai `Staff` cùng lúc duyệt 2 phiếu xuất `Pending` cùng một sản phẩm khiến tổng vượt tồn kho | Transaction mức `Serializable` thực hiện Rollback giao dịch vi phạm, không trừ kho và không để tồn âm. |
+| **TC16** | Ngoại lệ hủy phiếu nhập | `Admin` hủy phiếu nhập nhưng lượng tồn kho hiện tại nhỏ hơn số lượng trên phiếu nhập | Rollback hoàn toàn, giữ nguyên tồn kho và hiển thị thông báo không đủ tồn để hoàn trả. |
+| **TC17** | Bảo vệ tài khoản Admin | `Admin` thử tự khóa (`IsActive = false`) tài khoản của chính mình tại `/Users/Edit` | Hệ thống chặn thao tác tự khóa, giữ nguyên trạng thái hoạt động và báo lỗi rõ ràng. |
